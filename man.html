@@ -2,10 +2,9 @@
 <HTML><HEAD><TITLE>Man page of sec</TITLE>
 </HEAD><BODY>
 <H1>sec</H1>
-Section: User Commands  (1)<BR>Updated: February 2026<BR>
+Section: User Commands  (1)<BR>Updated: December 2026<BR>
 
 <HR>
-
 <A NAME="index">&nbsp;</A><H2>Index</H2>
 <DL>
 <DT><A HREF="#lbAB">NAME</A><DD>
@@ -37,17 +36,18 @@ Section: User Commands  (1)<BR>Updated: February 2026<BR>
 <DT><A HREF="#lbAZ">INTERNAL EVENTS AND CONTEXTS</A><DD>
 <DT><A HREF="#lbBA">CHILD PROCESSES</A><DD>
 <DT><A HREF="#lbBB">PERL INTEGRATION</A><DD>
-<DT><A HREF="#lbBC">EXAMPLES</A><DD>
+<DT><A HREF="#lbBC">SECURITY CONSIDERATIONS</A><DD>
+<DT><A HREF="#lbBD">EXAMPLES</A><DD>
 <DL>
-<DT><A HREF="#lbBD">Example 1 - a ruleset for Cisco events</A><DD>
-<DT><A HREF="#lbBE">Example 2 - hierarchically organized rulesets for iptables and sshd events</A><DD>
+<DT><A HREF="#lbBE">Example 1 - a ruleset for Cisco events</A><DD>
+<DT><A HREF="#lbBF">Example 2 - hierarchically organized rulesets for iptables and sshd events</A><DD>
 </DL>
-<DT><A HREF="#lbBF">ENVIRONMENT</A><DD>
-<DT><A HREF="#lbBG">SIGNALS</A><DD>
-<DT><A HREF="#lbBH">BUGS</A><DD>
-<DT><A HREF="#lbBI">AUTHOR</A><DD>
-<DT><A HREF="#lbBJ">ACKNOWLEDGMENTS</A><DD>
-<DT><A HREF="#lbBK">SEE ALSO</A><DD>
+<DT><A HREF="#lbBG">ENVIRONMENT</A><DD>
+<DT><A HREF="#lbBH">SIGNALS</A><DD>
+<DT><A HREF="#lbBI">BUGS</A><DD>
+<DT><A HREF="#lbBJ">AUTHOR</A><DD>
+<DT><A HREF="#lbBK">ACKNOWLEDGMENTS</A><DD>
+<DT><A HREF="#lbBL">SEE ALSO</A><DD>
 </DL>
 
 <HR>
@@ -243,7 +243,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1
@@ -360,7 +360,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1
@@ -403,7 +403,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1
@@ -2000,7 +2000,7 @@ type=Single
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port (\d+) ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port (\d+) ssh2
 <BR>
 
 context=$2 -&gt; ( sub { $_[0] &lt; 1024 } )
@@ -2088,13 +2088,10 @@ type=Single
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: (?&lt;status&gt;Accepted|Failed) .+ \
+pattern=sshd\[\d+\]: (?&lt;status&gt;Accepted|Failed) \S+ \
 <BR>
 
-for (?&lt;invuser&gt;invalid user )?(?&lt;user&gt;\S+) from (?&lt;ip&gt;[\d.]+) \
-<BR>
-
-port (?&lt;port&gt;\d+) ssh2
+for (?&lt;user&gt;\S+) from (?&lt;ip&gt;[\d.]+) port (?&lt;port&gt;\d+) ssh2
 <BR>
 
 varmap=SSH
@@ -2119,11 +2116,10 @@ pattern=SSH
 <BR>
 
 context=SSH :&gt; ( sub { $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot; &amp;&amp; \
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;port&quot;}&nbsp;&lt;&nbsp;1024&nbsp;&amp;&amp;&nbsp;\
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;defined($_[0]-&gt;{&quot;invuser&quot;})&nbsp;}&nbsp;)
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;port&quot;}&nbsp;&lt;&nbsp;1024&nbsp;}&nbsp;)
 <BR>
 
-desc=Probe of invalid user $+{user} from privileged port of $+{ip}
+desc=Probe of user $+{user} from privileged port of $+{ip}
 <BR>
 
 action=pipe '%t: %s' /bin/mail -s 'SSH alert' <A HREF="mailto:root@localhost">root@localhost</A>
@@ -2150,20 +2146,17 @@ For each matching event, the second rule passes the reference to the
 cache entry to the Perl function
 <P>
 
-sub { $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot; &amp;&amp; \
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;port&quot;}&nbsp;&lt;&nbsp;1024&nbsp;&amp;&amp;&nbsp;\
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;defined($_[0]-&gt;{&quot;invuser&quot;})&nbsp;}
+sub { $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot; &amp;&amp; $_[0]-&gt;{&quot;port&quot;} &lt; 1024 }
 <P>
 
-The function checks the values of $+{status}, $+{port}, and $+{invuser}
+The function checks the values of $+{status} and $+{port}
 match variables under the
 <B>SSH</B>
 
 entry, and returns true if $+{status} equals to the string &quot;Failed&quot; 
-(i.e., login attempt failed), the value of $+{port} is less than 1024, 
-and $+{invuser} holds a defined value (i.e., user account does not exist). 
+(i.e., login attempt failed) and the value of $+{port} is less than 1024. 
 If the function (and thus context expression) evaluates TRUE, the rule sends 
-a warning e-mail to <A HREF="mailto:root@localhost">root@localhost</A> that a non-existing user account was 
+a warning e-mail to <A HREF="mailto:root@localhost">root@localhost</A> that a user account was 
 probed from a privileged port of a client host.
 <P>
 
@@ -2203,7 +2196,7 @@ If the return value from
 is true in the Perl boolean context, the operand evaluates TRUE, otherwise it
 evaluates FALSE. Please note that unlike Perl functions of -&gt; and :&gt; 
 operators which are compiled once at SEC startup, Perl miniprograms are
-compiled before each execution, and their evaluation is thus considerably
+compiled before *each* execution, and their evaluation is thus *considerably*
 more expensive.
 <P>
 
@@ -2298,7 +2291,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m
@@ -4222,10 +4215,11 @@ and the program status will be checked periodically until the program exits.
 If the program returns 0 exit status, the action list defined by the
 <I>action</I>
 
-field is executed; otherwise the action list defined by the
+field is executed; for exit status other than 0, the action list defined by the
 <I>action2</I>
 
-field is executed (if given).
+field is executed (if given). If the program does not return an exit status
+(e.g., it was terminated by a signal), status of 0 is assumed.
 <P>
 
 Note that the SingleWithScript rule does not start event correlation 
@@ -4248,22 +4242,26 @@ ptype=RegExp
 pattern=interface ([\d.]+) down
 <BR>
 
-script=/bin/ping -c 3 -q $1
+script=! /bin/ping -c 3 -q $1 &gt;/dev/null 2&gt;&amp;1
 <BR>
 
 desc=Check if $1 responds to ping
 <BR>
 
-action=logonly Interface $1 reported down, but is pingable
+action=pipe '%t: Interface $1 is down' /bin/mail <A HREF="mailto:root@localhost">root@localhost</A>
 <BR>
 
-action2=pipe '%t: Interface $1 is down' /bin/mail <A HREF="mailto:root@localhost">root@localhost</A>
+action2=logonly Interface $1 reported down, but is pingable
 <P>
 
 When &quot;interface &lt;ipaddress&gt; down&quot; line appears in input, the rule checks
-if &lt;ipaddress&gt; responds to ping. If &lt;ipaddress&gt; is pingable, the message
-&quot;Interface &lt;ipaddress&gt; reported down, but is pingable&quot; is logged; otherwise
-an e-mail warning containing a human-readable timestamp is sent to 
+if &lt;ipaddress&gt; responds to ping and inverts the command's exit status.
+Because the command line contains shell metacharacters, it is parsed and
+executed by shell.
+If &lt;ipaddress&gt; is pingable, the message
+&quot;Interface &lt;ipaddress&gt; reported down, but is pingable&quot; is logged. Otherwise,
+including when the shell executing the ping command terminates wihout an exit 
+status, an e-mail warning containing a human-readable timestamp is sent to 
 <A HREF="mailto:root@localhost">root@localhost</A>.
 <A NAME="lbAN">&nbsp;</A>
 <H3>SINGLEWITHSUPPRESS RULE</H3>
@@ -5010,7 +5008,7 @@ type=PairWithWindow
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 desc=User $1 has been unable to log in from $2 over SSH during 1 minute 
@@ -5022,7 +5020,7 @@ action=pipe '%t: %s' /bin/mail <A HREF="mailto:root@localhost">root@localhost</A
 ptype2=RegExp
 <BR>
 
-pattern2=sshd\[\d+\]: Accepted .+ for $1 from $2 port \d+ ssh2
+pattern2=sshd\[\d+\]: Accepted \S+ for $1 from $2 port \d+ ssh2
 <BR>
 
 desc2=SSH login successful for %1 from %2 after initial failure
@@ -5080,7 +5078,7 @@ for risto from 10.1.2.7. The operation will run for 60 seconds,
 waiting for an event which would match the regular expression
 <P>
 
-sshd\[\d+\]: Accepted .+ for risto from 10\.1\.2\.7 port \d+ ssh2
+sshd\[\d+\]: Accepted \S+ for risto from 10\.1\.2\.7 port \d+ ssh2
 <P>
 
 Note that this expression was created from the regular expression template
@@ -5099,7 +5097,7 @@ to log in successfully from 192.168.1.104. This operation will run for
 60 seconds, waiting for an event matching the regular expression
 <P>
 
-sshd\[\d+\]: Accepted .+ for root from 192\.168\.1\.104 port \d+ ssh2
+sshd\[\d+\]: Accepted \S+ for root from 192\.168\.1\.104 port \d+ ssh2
 <P>
 
 The third event at 13:02:37 represents a second login failure for user
@@ -5114,7 +5112,7 @@ At 13:03:04, the second operation will observe an event which matches
 its regular expression
 <P>
 
-sshd\[\d+\]: Accepted .+ for root from 192\.168\.1\.104 port \d+ ssh2
+sshd\[\d+\]: Accepted \S+ for root from 192\.168\.1\.104 port \d+ ssh2
 <P>
 
 After seeing this event, the operation will log the message
@@ -5123,7 +5121,7 @@ and terminate immediately.
 Please note that the match by the regular expression 
 <P>
 
-sshd\[\d+\]: Accepted .+ for root from 192\.168\.1\.104 port \d+ ssh2
+sshd\[\d+\]: Accepted \S+ for root from 192\.168\.1\.104 port \d+ ssh2
 <P>
 
 sets the $1 match variable to 1 and unsets $2. Therefore, the %1 and %2
@@ -5254,7 +5252,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1
@@ -6187,7 +6185,7 @@ type=EventGroup3
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (?:invalid user )?\S+ from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for \S+ from ([\d.]+) port \d+ ssh2
 <BR>
 
 thresh=2
@@ -6205,7 +6203,7 @@ thresh2=3
 ptype3=RegExp
 <BR>
 
-pattern3=kernel: iptables:.* SRC=([\d.]+)
+pattern3=kernel: iptables:.*? SRC=([\d.]+)
 <BR>
 
 thresh3=5
@@ -6344,7 +6342,7 @@ type=EventGroup3
 ptype=regexp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 varmap= user=1; ip=2
@@ -6356,7 +6354,7 @@ count=alias OPER_$+{ip} LOGIN_FAILED_$+{user}_$+{ip}
 ptype2=regexp
 <BR>
 
-pattern2=sshd\[\d+\]: Accepted .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern2=sshd\[\d+\]: Accepted \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 varmap2= user=1; ip=2
@@ -6368,7 +6366,7 @@ context2=LOGIN_FAILED_$+{user}_$+{ip}
 ptype3=regexp
 <BR>
 
-pattern3=kernel: iptables:.* SRC=([\d.]+)
+pattern3=kernel: iptables:.*? SRC=([\d.]+)
 <BR>
 
 varmap3= ip=1
@@ -6457,7 +6455,7 @@ type=EventGroup
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 desc=SSH login failures from three different hosts within 1m for user $1
@@ -6597,7 +6595,7 @@ type=Suppress
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for \S+ from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for \S+ from ([\d.]+) port \d+ ssh2
 <BR>
 
 context=SUPPRESS_IP_$1
@@ -6609,7 +6607,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1 from $2
@@ -7365,7 +7363,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=Three SSH login failures within 1m for user $1
@@ -7386,7 +7384,7 @@ type=Single
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Accepted .+ for (\S+) from [\d.]+ port \d+ ssh2
+pattern=sshd\[\d+\]: Accepted \S+ for (\S+) from [\d.]+ port \d+ ssh2
 <BR>
 
 desc=SSH login successful for user $1
@@ -7675,7 +7673,7 @@ type=Single
 ptype=RegExp
 <BR>
 
-pattern=sshd\[\d+\]: Failed .+ for (\S+) from ([\d.]+) port \d+ ssh2
+pattern=sshd\[\d+\]: Failed \S+ for (\S+) from ([\d.]+) port \d+ ssh2
 <BR>
 
 varmap=ssh_failed_login; user=1; ip=2
@@ -8094,74 +8092,8 @@ and
 
 actions, the program command line is not parsed by shell, 
 even if shell metacharacters are present in the command line.
-<P>
-
 Disabling shell parsing for command lines can be useful for avoiding unwanted
-side effects. For example, consider the following badly written rule for
-sending an e-mail to a local user if 10 SSH login failures have been observed
-for this user from the same IP address during 300 seconds:
-<P>
-
-type=SingleWithThreshold
-<BR>
-
-ptype=RegExp
-<BR>
-
-pattern=sshd\[\d+\]: Failed .+ for (.+) from ([\d.]+) port \d+ ssh2
-<BR>
-
-desc=Failed SSH logins for user $1 from $2
-<BR>
-
-action=pipe 'Failed SSH logins from $2' /bin/mail -s alert $1
-<BR>
-
-window=300
-<BR>
-
-thresh=10
-<P>
-
-Unfortunately, the above rule allows for the execution of arbitrary command 
-lines with the privileges of the SEC process. 
-For example, consider the following malicious command line for providing
-fake input events for the rule:
-<P>
-
-logger -p authpriv.info -t sshd -i 'Failed password for `/usr/bin/touch /tmp/test` from 127.0.0.1 port 12345 ssh2'
-<P>
-
-When this command line is repeatedly executed, the attacker is able to trigger 
-the execution of the command line
-<I>/bin/mail -s alert `/usr/bin/touch /tmp/test`</I>.
-
-However, this command line is parsed by shell that triggers the execution
-of the command line specified by the attacker:
-<I>/usr/bin/touch /tmp/test</I>.
-
-For fixing this issue, the
-<I>pipe</I>
-
-action can be replaced with
-<I>pipeexec</I>
-
-which will disable the shell parsing:
-<P>
-
-action=pipeexec 'Failed SSH logins from $2' /bin/mail -s alert $1
-<P>
-
-However, when using that approach, you *must* make sure that the data passed
-to an external program is handled without any unexpected side effects.
-<P>
-
-As another workaround, the regular expression pattern of the rule can be 
-modified to match user names that do not contain shell metacharacters, 
-for example:
-<P>
-
-pattern=sshd\[\d+\]: Failed .+ for ([\w.-]+) from ([\d.]+) port \d+ ssh2
+side effects (see SECURITY CONSIDERATIONS section).
 <P>
 
 SEC communicates with its child processes through pipes (created with the 
@@ -8324,6 +8256,15 @@ the PerlFunc pattern, match variables are initialized from the key-value
 pairs in the returned hash.
 Suppose the following Jump rule with a PerlFunc pattern is defined in 
 the main.rules rule file:
+<P>
+
+# If the contents of certain fields need to be validated, 
+<BR>
+
+# additional checks can be added to the function below, 
+<BR>
+
+# for example: if ($var{&quot;TTL&quot;} !~ /^\d+$/) { return 0; }
 <P>
 
 type=Jump
@@ -8538,7 +8479,7 @@ However, note that modifying data structures within SEC code is recommended
 only for advanced users who have carefully studied relevant parts of the code. 
 <P>
 
-Finally, sometimes larger chunks of Perl code have to be used for event
+Furthermore, sometimes larger chunks of Perl code have to be used for event
 processing and correlation. However, writing many lines of code directly 
 into a rule is cumbersome and may decrease its readability. In such cases
 it is recommended to separate the code into a custom Perl module which
@@ -8581,10 +8522,216 @@ desc=event '$0' was matched by my_match()
 <BR>
 
 action=write - %s
+<P>
+
+Finally, the 
+<I>eval</I>
+
+action and the = context expression operator compile Perl code before 
+*every* execution. Their use in rules that match very frequently is therefore
+not recommended, as it can lead to excessive CPU consumption. In addition, 
+their careless use can lead to security issues (see SECURITY CONSIDERATIONS 
+section for details). To address these performance and security issues, 
+consider using the
+<I>lcall</I>
+
+action and the -&gt;
+context expression operator instead.
 <A NAME="lbBC">&nbsp;</A>
-<H2>EXAMPLES</H2>
+<H2>SECURITY CONSIDERATIONS</H2>
+
+This section describes common mistakes in rule development and SEC usage 
+that can lead to security issues. One of the most common is the use of match 
+variables containing unsanitized content in rule definitions.
+<P>
+
+For example, consider the following badly written rule for
+sending an e-mail to a local user if 10 SSH login failures have been observed
+for this user from the same IP address during 300 seconds:
+<P>
+
+type=SingleWithThreshold
+<BR>
+
+ptype=RegExp
+<BR>
+
+pattern=sshd\[\d+\]: Failed \S+ for (.+) from ([\d.]+) port \d+ ssh2
+<BR>
+
+desc=Failed SSH logins for user $1 from $2
+<BR>
+
+action=pipe 'Failed SSH logins from $2' /bin/mail -s alert $1
+<BR>
+
+window=300
+<BR>
+
+thresh=10
+<P>
+
+Unfortunately, the above rule allows for the execution of arbitrary command 
+lines with the privileges of the SEC process. 
+For example, consider the following malicious command line for providing
+fake input events for the rule:
+<P>
+
+logger -p authpriv.info -t sshd -i 'Failed password for `/usr/bin/touch /tmp/test` from 127.0.0.1 port 12345 ssh2'
+<P>
+
+When this command line is repeatedly executed, the attacker is able to trigger 
+the execution of the command line
+<I>/bin/mail -s alert `/usr/bin/touch /tmp/test`</I>.
+
+However, this command line is parsed by shell that triggers the execution
+of the command line specified by the attacker:
+<I>/usr/bin/touch /tmp/test</I>.
+
+For fixing this issue, the
+<I>pipe</I>
+
+action can be replaced with
+<I>pipeexec</I>
+
+to disable shell parsing:
+<P>
+
+action=pipeexec 'Failed SSH logins from $2' /bin/mail -s alert $1
+<P>
+
+However, when using that approach, you *must* make sure that the data passed
+to an external program is handled without any unexpected side effects.
+Therefore, a preferred solution is to modify the rule's regular expression 
+pattern to match only user names that do not contain shell metacharacters, 
+for example:
+<P>
+
+pattern=sshd\[\d+\]: Failed \S+ for (\w[\w.-]*) from ([\d.]+) port \d+ ssh2
+<P>
+
+This regular expression checks whether the user name follows a commonly used 
+format -- the first character must be a word character (a letter, digit, 
+or underscore), and any subsequent characters must be word characters, dots, 
+or hyphens. In particular, the format does not permit a user name to begin 
+with a hyphen, which could otherwise be interpreted as a command line option.
+<P>
+
+The following provides another example of a badly written rule and
+a malicious command line for providing fake input events for this rule:
+<P>
+
+type=Single
+<BR>
+
+ptype=RegExp
+<BR>
+
+pattern=sshd\[\d+\]: Failed .+ for .+ from .+ port (.+) ssh2
+<BR>
+
+context= =($1 &lt; 1024)
+<BR>
+
+desc=Failed login from privileged port $1
+<BR>
+
+action=eval %o ( $1 == 22 ); \
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;%o&nbsp;(&nbsp;write&nbsp;-&nbsp;Connection&nbsp;from&nbsp;SSH&nbsp;service&nbsp;port&nbsp;)&nbsp;\
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;else&nbsp;(&nbsp;write&nbsp;-&nbsp;Connection&nbsp;from&nbsp;privileged&nbsp;port&nbsp;$1&nbsp;)
+<P>
+
+logger -p authpriv.info -t sshd -i 'Failed password for test from 127.0.0.1 port `/usr/bin/touch /tmp/test` ssh2'
+<P>
+
+When the malicious command line is executed, the rule compiles and executes 
+the following two Perl miniprograms:
+<P>
+
+`/usr/bin/touch /tmp/test` &lt; 1024
+<BR>
+
+`/usr/bin/touch /tmp/test` == 22
+<P>
+
+Both miniprograms execute the command line supplied by the attacker:
+<I>/usr/bin/touch /tmp/test</I>.
+
+A quick fix is to use the -&gt; operator in the context expression and the
+<I>lcall</I>
+
+action, for example:
+<P>
+
+context=$1 -&gt; ( sub { $_[0] &lt; 1024 } )
+<P>
+
+action=lcall %o $1 -&gt; ( sub { $_[0] == 22 } )
+<P>
+
+In these examples, the anonymous Perl functions are compiled only once, 
+when SEC starts. The value of the $1 match variable is passed to each function 
+as an argument and accessed through $_[0], rather than being inserted into 
+the Perl code. This prevents the command injection issue.
+<P>
+
+However, this approach does *not* verify that $1 contains numeric data before
+using it in numeric comparisons. To address this issue, the rule's regular
+expression pattern should be corrected, for example:
+<P>
+
+pattern=sshd\[\d+\]: Failed \S+ for \S+ from [\d.]+ port (\d+) ssh2
+<P>
+
+Another common mistake is to create rules that consume excessive 
+computational resources. For example, in the preceding rule example, the
+<I>eval</I>
+
+action and the = context expression operator compile Perl code before
+*every* execution, whereas the
+<I>lcall</I>
+
+action and the -&gt; operator compile it only once. Therefore, using
+<I>eval</I>
+
+and = in rules that match very frequently can lead to excessive CPU 
+consumption. Another mistake with similar consequences is to write regular 
+expressions with exponential time complexity (see 
+<B><A HREF="/cgi-bin/man/man2html?1+perlre">perlre</A></B>(1)
+
+for details).
+<P>
+
+Furthermore, badly written rules can create a large number of 
+event correlation operations, contexts, or other SEC entities in memory.
+One prominent example is the following rule field definition:
+<P>
+
+desc=$0
+<P>
+
+Since $0 represents the entire matching event log line, which usually
+contains a timestamp, this definition can create a large number of 
+event correlation operations within a short time window.
+The problem becomes more serious if an attacker can inject arbitrary 
+numbers of event log lines into SEC's input.
+Similarly, using $0 in context names can lead to an excessive number of 
+contexts. 
+<B>Rule authors are therefore responsible for ensuring that unsanitized or unpredictable data is *not* used in rule definitions in ways that can lead to security or performance issues</B>.
+
+<P>
+
+Finally, general system administration mistakes can compromise security. 
+Examples include running SEC with superuser privileges when they are not 
+required, creating its process ID file in a directory writable by unauthorized 
+users, and allowing unauthorized users to read its dump file containing 
+sensitive data, such as a password stored in an environment variable.
+<B>To address these and other potential issues, follow general system administration security guidelines and apply common sense</B>.
 
 <A NAME="lbBD">&nbsp;</A>
+<H2>EXAMPLES</H2>
+
+<A NAME="lbBE">&nbsp;</A>
 <H3>Example 1 - a ruleset for Cisco events</H3>
 
 This section presents an example rulebase for managing Cisco devices.
@@ -8647,7 +8794,7 @@ type=PairWithWindow
 ptype=RegExp
 <BR>
 
-pattern=\s([\w.-]+) \d+: %SYS-5-RELOAD
+pattern=\s(\w[\w.-]*) \d+: %SYS-5-RELOAD
 <BR>
 
 desc=$1 REBOOT FAILURE
@@ -8677,19 +8824,16 @@ type=SingleWithScript
 ptype=RegExp
 <BR>
 
-pattern=^([\w.-]+) REBOOT FAILURE
+pattern=^(\w[\w.-]*) REBOOT FAILURE$
 <BR>
 
-script=/bin/ping -c 3 -q $1
+script=! /bin/ping -c 3 -q $1 &gt;/dev/null 2&gt;&amp;1
 <BR>
 
 desc=$1 did not come up after reboot
 <BR>
 
-action=logonly $1 is pingable after reboot
-<BR>
-
-action2=pipe '%t: %s' /bin/mail <A HREF="mailto:root@localhost">root@localhost</A>
+action=pipe '%t: %s' /bin/mail <A HREF="mailto:root@localhost">root@localhost</A>
 <P>
 
 # Send a notification if CPU load of a router is too 
@@ -8713,7 +8857,7 @@ type=SingleWith2Thresholds
 ptype=RegExp
 <BR>
 
-pattern=\s([\w.-]+) \d+: %SYS-3-CPUHOG
+pattern=\s(\w[\w.-]*) \d+: %SYS-3-CPUHOG
 <BR>
 
 context=!(NIGHT || WEEKEND)
@@ -8764,7 +8908,7 @@ type=PairWithWindow
 ptype=RegExp
 <BR>
 
-pattern=\s([\w.-]+) \d+: %LINK-3-UPDOWN: Interface ([\w.-]+), changed state to down
+pattern=\s(\w[\w.-]*) \d+: %LINK-3-UPDOWN: Interface (\w[\w.-]*), changed state to down
 <BR>
 
 desc=$1 INTERFACE $2 DOWN
@@ -8806,7 +8950,7 @@ type=Pair
 ptype=RegExp
 <BR>
 
-pattern=^([\w.-]+) INTERFACE ([\w.-]+) DOWN
+pattern=^(\w[\w.-]*) INTERFACE (\w[\w.-]*) DOWN$
 <BR>
 
 desc=$1 interface $2 is down
@@ -8842,7 +8986,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=^([\w.-]+) INTERFACE ([\w.-]+) SHORT OUTAGE
+pattern=^(\w[\w.-]*) INTERFACE (\w[\w.-]*) SHORT OUTAGE$
 <BR>
 
 desc=Interface $2 at node $1 is unstable
@@ -8855,7 +8999,7 @@ window=21600
 <BR>
 
 thresh=10
-<A NAME="lbBE">&nbsp;</A>
+<A NAME="lbBF">&nbsp;</A>
 <H3>Example 2 - hierarchically organized rulesets for iptables and sshd events</H3>
 
 This section presents an example of hierarchically organized rules for
@@ -8919,16 +9063,43 @@ ptype=RegExp
 pattern=sshd\[(?&lt;pid&gt;\d+)\]: (?&lt;status&gt;Accepted|Failed) \
 <BR>
 
-(?&lt;authmethod&gt;[\w-]+) for (?&lt;invuser&gt;invalid user )?\
+(?&lt;authmethod&gt;\w[\w\/.-]*) for \
 <BR>
 
-(?&lt;user&gt;[\w-]+) from (?&lt;srcip&gt;[\d.]+) port (?&lt;srcport&gt;\d+) ssh2$
+(?&lt;user&gt;\w[\w.-]*) from (?&lt;srcip&gt;[\d.]+) port (?&lt;srcport&gt;\d+) ssh2$
 <BR>
 
 varmap=SSH_LOGIN
 <BR>
 
-desc=parse SSH login events and direct to relevant ruleset
+desc=parse SSH user login events and direct to relevant ruleset
+<BR>
+
+cfset=ssh-login
+<P>
+
+type=Jump
+<BR>
+
+context=[ _FILE_EVENT_/var/log/secure ]
+<BR>
+
+ptype=RegExp
+<BR>
+
+pattern=sshd\[(?&lt;pid&gt;\d+)\]: (?&lt;status&gt;Failed) \
+<BR>
+
+(?&lt;authmethod&gt;\w[\w\/.-]*) for invalid user \
+<BR>
+
+(?&lt;invuser&gt;.+) from (?&lt;srcip&gt;[\d.]+) port (?&lt;srcport&gt;\d+) ssh2$
+<BR>
+
+varmap=SSH_LOGIN
+<BR>
+
+desc=parse SSH invalid user login events and direct to relevant ruleset
 <BR>
 
 cfset=ssh-login
@@ -9051,15 +9222,14 @@ ptype=Cached
 pattern=SSH_LOGIN
 <BR>
 
-context=SSH_LOGIN :&gt; ( sub { return $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot; &amp;&amp; \
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;srcport&quot;}&nbsp;&lt;&nbsp;1024&nbsp;&amp;&amp;&nbsp;\
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;defined($_[0]-&gt;{&quot;invuser&quot;});&nbsp;}&nbsp;)
+context=SSH_LOGIN :&gt; ( sub { return exists($_[0]-&gt;{&quot;invuser&quot;}) &amp;&amp; \
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;srcport&quot;}&nbsp;&lt;&nbsp;1024;&nbsp;}&nbsp;)
 <BR>
 
 continue=TakeNext
 <BR>
 
-desc=Probe of invalid user $+{user} from privileged port of $+{srcip}
+desc=Probe of invalid user $+{invuser} from privileged port of $+{srcip}
 <BR>
 
 action=pipe '%t: %s' /bin/mail -s 'SSH alert' <A HREF="mailto:root@localhost">root@localhost</A>
@@ -9074,8 +9244,7 @@ ptype=Cached
 pattern=SSH_LOGIN
 <BR>
 
-context=SSH_LOGIN :&gt; ( sub { return $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot; &amp;&amp; \
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;defined($_[0]-&gt;{&quot;invuser&quot;});&nbsp;}&nbsp;)
+context=SSH_LOGIN :&gt; ( sub { return exists($_[0]-&gt;{&quot;invuser&quot;}); } )
 <BR>
 
 desc=Ten login probes for invalid users from $+{srcip} within 60s
@@ -9099,7 +9268,8 @@ ptype=Cached
 pattern=SSH_LOGIN
 <BR>
 
-context=SSH_LOGIN :&gt; ( sub { return $_[0]-&gt;{&quot;status&quot;} eq &quot;Failed&quot;; } )
+context=SSH_LOGIN :&gt; ( sub { return exists($_[0]-&gt;{&quot;user&quot;}) &amp;&amp; \
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;status&quot;}&nbsp;eq&nbsp;&quot;Failed&quot;;&nbsp;}&nbsp;)
 <BR>
 
 desc=User $+{user} failed to log in from $+{srcip} within 60s
@@ -9114,8 +9284,8 @@ ptype2=Cached
 pattern2=SSH_LOGIN
 <BR>
 
-context2=SSH_LOGIN :&gt; \
-<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(&nbsp;sub&nbsp;{&nbsp;return&nbsp;$_[0]-&gt;{&quot;status&quot;}&nbsp;eq&nbsp;&quot;Accepted&quot;;&nbsp;}&nbsp;)&nbsp;&amp;&amp;&nbsp;\
+context2=SSH_LOGIN :&gt; ( sub { return exists($_[0]-&gt;{&quot;user&quot;}) &amp;&amp; \
+<BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$_[0]-&gt;{&quot;status&quot;}&nbsp;eq&nbsp;&quot;Accepted&quot;;&nbsp;}&nbsp;)&nbsp;&amp;&amp;&nbsp;\
 <BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$+{user}&nbsp;%+{user}&nbsp;$+{srcip}&nbsp;%+{srcip}&nbsp;-&gt;&nbsp;\
 <BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(&nbsp;sub&nbsp;{&nbsp;return&nbsp;$_[0]&nbsp;eq&nbsp;$_[1]&nbsp;&nbsp;&amp;&amp;&nbsp;&nbsp;$_[2]&nbsp;eq&nbsp;$_[3];&nbsp;}&nbsp;&nbsp;)
 <BR>
@@ -9153,7 +9323,7 @@ type=SingleWithThreshold
 ptype=RegExp
 <BR>
 
-pattern=User ([\w-]+) failed to log in from [\d.]+ within 60s
+pattern=^User (\w[\w.-]*) failed to log in from [\d.]+ within 60s$
 <BR>
 
 desc=Ten login failures for user $1 within 1h
@@ -9166,7 +9336,7 @@ thresh=10
 <BR>
 
 window=3600
-<A NAME="lbBF">&nbsp;</A>
+<A NAME="lbBG">&nbsp;</A>
 <H2>ENVIRONMENT</H2>
 
 If the 
@@ -9220,7 +9390,7 @@ or
 will not produce the desired effect at runtime. Also note that the resource
 file content is *not* parsed by shell, therefore shell metacharacters are 
 passed to SEC as-is.
-<A NAME="lbBG">&nbsp;</A>
+<A NAME="lbBH">&nbsp;</A>
 <H2>SIGNALS</H2>
 
 <DL COMPACT>
@@ -9293,17 +9463,22 @@ option, all SEC child processes will receive
 <B>SIGTERM</B>.
 
 </DL>
-<A NAME="lbBH">&nbsp;</A>
+<A NAME="lbBI">&nbsp;</A>
 <H2>BUGS</H2>
 
 With some locale settings, single quotes (') in this man page might
 be displayed incorrectly. As a workaround, set the LANG environment
 variable to C when reading this man page (e.g., env LANG=C man sec).
-<A NAME="lbBI">&nbsp;</A>
+<P>
+
+Please do *not* submit bug reports about poorly designed rules and other
+end-user configuration mistakes (see SECURITY CONSIDERATIONS section for
+some examples).
+<A NAME="lbBJ">&nbsp;</A>
 <H2>AUTHOR</H2>
 
 Risto Vaarandi (firstname d0t lastname at gmail d0t c0m)
-<A NAME="lbBJ">&nbsp;</A>
+<A NAME="lbBK">&nbsp;</A>
 <H2>ACKNOWLEDGMENTS</H2>
 
 The author is grateful to TalTech and SEB Estonia for supporting this work.
@@ -9314,7 +9489,7 @@ Peter Eckel, Rick Casey, and William Gertz.
 Last but not least, the author expresses his profound gratitude to 
 John P. Rouillard for many great ideas and creative discussions that have 
 helped to develop SEC.
-<A NAME="lbBK">&nbsp;</A>
+<A NAME="lbBL">&nbsp;</A>
 <H2>SEE ALSO</H2>
 
 <B><A HREF="/cgi-bin/man/man2html?8+cron">cron</A></B>(8),
@@ -9355,6 +9530,6 @@ helped to develop SEC.
 This document was created by
 <A HREF="/cgi-bin/man/man2html">man2html</A>,
 using the manual pages.<BR>
-Time: 17:01:05 GMT, February 12, 2026
+Time: 12:59:17 GMT, December 17, 2026
 </BODY>
 </HTML>
